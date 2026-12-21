@@ -124,6 +124,7 @@ input:focus,select:focus,textarea:focus{outline:3px solid color-mix(in srgb,var(
         <h3>1. Envie ou salve o PDF</h3>
         <p id="dlNote">Confira o documento abaixo. O PDF tem exatamente esse layout.</p>
         <button type="button" class="btn wa block" id="shareBtn" hidden>Enviar PDF pelo WhatsApp</button>
+        <button type="button" class="btn wa block" id="deskBtn" hidden>Baixar PDF e abrir o WhatsApp</button>
         <button type="button" class="btn block" id="dlBtn">Baixar PDF</button>
         <p id="dlHelp">Se o botão de baixar não funcionar neste aparelho, segure o dedo sobre a página do documento, mais abaixo, e escolha Salvar imagem ou Compartilhar.</p>
       </li>
@@ -522,21 +523,23 @@ async function generate(){
     $('banner').hidden=false;$('banner').textContent='Não foi possível gerar o documento. Tente de novo.';
   }finally{$('goBtn').disabled=false;$('goBtn').textContent='Gerar autorização';}
 }
+const isMobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform));
 function pdfFile(){try{return new File([pdfBlob],fileName,{type:'application/pdf'});}catch(e){return null;}}
 function canShareFile(){try{const f=pdfFile();return !!(f&&navigator.share&&navigator.canShare&&navigator.canShare({files:[f]}));}catch(e){return false;}}
 function updateDlUi(){
   const ok=!!pdfBlob;
-  $('shareBtn').hidden=!(ok&&canShareFile());
+  $('shareBtn').hidden=!(ok&&isMobile&&canShareFile());
+  $('deskBtn').hidden=!(ok&&!isMobile);
   $('dlBtn').hidden=!ok;
   $('dlHelp').hidden=!ok;
-  $('dlNote').textContent=ok?'Confira o documento abaixo. O PDF tem exatamente esse layout.':'Não foi possível montar o PDF. Segure o dedo sobre a página abaixo e escolha Salvar imagem ou Compartilhar.';
+  $('dlNote').textContent=ok?(isMobile?'Confira o documento abaixo. O PDF tem exatamente esse layout.':'No computador, o PDF é salvo na pasta Downloads e o WhatsApp abre em outra aba. Na conversa, clique no clipe (+), escolha Documento e selecione o arquivo, ou arraste o arquivo para dentro da conversa.'):'Não foi possível montar o PDF. Segure o dedo sobre a página abaixo e escolha Salvar imagem ou Compartilhar.';
 }
 $('shareBtn').addEventListener('click',async()=>{
   const f=pdfFile();if(!f)return;
   try{await navigator.share({files:[f],title:'Autorização de intermediação',text:$('msg').value});}
   catch(e){if(!e||e.name!=='AbortError')toast('Não foi possível compartilhar. Use Baixar PDF.');}
 });
-$('dlBtn').addEventListener('click',async()=>{
+async function doDownload(){
   if(!pdfBlob)return;
   if(downloads){
     try{await downloads.save({filename:fileName,data:pdfBlob});toast('PDF salvo.');return;}
@@ -544,7 +547,9 @@ $('dlBtn').addEventListener('click',async()=>{
   }
   try{const u=URL.createObjectURL(pdfBlob);const a=document.createElement('a');a.href=u;a.download=fileName;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000);toast('Baixando o PDF…');}
   catch(e){toast('Não foi possível baixar aqui. Salve a página como imagem.');}
-});
+}
+$('dlBtn').addEventListener('click',doDownload);
+$('deskBtn').addEventListener('click',()=>{doDownload();window.open(waLink(),'_blank','noopener');});
 $('msg').addEventListener('input',()=>{$('waBtn').href=waLink();});
 $('copyBtn').addEventListener('click',async()=>{
   const m=$('msg');
