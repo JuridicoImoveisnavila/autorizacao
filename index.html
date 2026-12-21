@@ -528,11 +528,12 @@ function pdfFile(){try{return new File([pdfBlob],fileName,{type:'application/pdf
 function canShareFile(){try{const f=pdfFile();return !!(f&&navigator.share&&navigator.canShare&&navigator.canShare({files:[f]}));}catch(e){return false;}}
 function updateDlUi(){
   const ok=!!pdfBlob;
-  $('shareBtn').hidden=!(ok&&isMobile&&canShareFile());
+  $('shareBtn').hidden=!(ok&&canShareFile());
+  $('shareBtn').textContent=isMobile?'Enviar PDF pelo WhatsApp':'Enviar PDF pelo app do WhatsApp (escolher contato)';
   $('deskBtn').hidden=!(ok&&!isMobile);
   $('dlBtn').hidden=!ok;
   $('dlHelp').hidden=!ok;
-  $('dlNote').textContent=ok?(isMobile?'Confira o documento abaixo. O PDF tem exatamente esse layout.':'No computador, o PDF é salvo na pasta Downloads e o WhatsApp abre em outra aba. Na conversa, clique no clipe (+), escolha Documento e selecione o arquivo, ou arraste o arquivo para dentro da conversa.'):'Não foi possível montar o PDF. Segure o dedo sobre a página abaixo e escolha Salvar imagem ou Compartilhar.';
+  $('dlNote').textContent=ok?(isMobile?'Confira o documento abaixo. O PDF tem exatamente esse layout.':'No computador, há dois caminhos. O primeiro botão abre a lista de apps do Windows: escolha o WhatsApp instalado, o PDF já vai anexado e você escolhe o contato. O segundo salva o PDF em Downloads e abre o WhatsApp Web, onde você anexa o arquivo pelo clipe (+) ou arrastando.'):'Não foi possível montar o PDF. Segure o dedo sobre a página abaixo e escolha Salvar imagem ou Compartilhar.';
 }
 $('shareBtn').addEventListener('click',async()=>{
   const f=pdfFile();if(!f)return;
